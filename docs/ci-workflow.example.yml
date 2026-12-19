@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test CLI on synthetic bank
+        run: PYTHONPATH=src python -m qbankguard scan examples/synthetic-bank.json
+      - name: Smoke-test importers and diff gate
+        run: |
+          PYTHONPATH=src python -m qbankguard scan examples/moodle.xml
+          PYTHONPATH=src python -m qbankguard scan examples/anki.tsv
+          PYTHONPATH=src python -m qbankguard scan examples/bank.csv --format html --out /tmp/report.html
+          ! PYTHONPATH=src python -m qbankguard diff examples/bank-v1.json examples/bank-v2.json --fail-on critical

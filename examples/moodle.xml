@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category><text>$course$/Electrical basics</text></category>
+  </question>
+  <question type="multichoice">
+    <name><text>resistance-unit</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Which unit measures electrical resistance?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text>Resistance is measured in ohms.</text></generalfeedback>
+    <answer fraction="0"><text>Volt</text></answer>
+    <answer fraction="100"><text>Ohm</text></answer>
+    <answer fraction="0"><text>Ampere</text></answer>
+    <answer fraction="0"><text>Watt</text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>resistance-unit-copy</text></name>
+    <questiontext format="html"><text>Which unit measures electrical resistance?</text></questiontext>
+    <answer fraction="100"><text>Ohm</text></answer>
+    <answer fraction="0"><text>Watt</text></answer>
+    <answer fraction="0"><text>Volt</text></answer>
+    <answer fraction="0"><text>Ampere</text></answer>
+  </question>
+  <question type="truefalse">
+    <name><text>water-boils</text></name>
+    <questiontext format="html"><text>Water boils at 100 degrees Celsius at sea level.</text></questiontext>
+    <answer fraction="100"><text>True</text></answer>
+    <answer fraction="0"><text>False</text></answer>
+  </question>
+  <question type="essay">
+    <name><text>skipped-essay</text></name>
+    <questiontext format="html"><text>Discuss circuit design.</text></questiontext>
+  </question>
+</quiz>

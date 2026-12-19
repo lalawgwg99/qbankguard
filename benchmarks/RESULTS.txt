@@ -1,0 +1,35 @@
+== scale 10000 base + planted = 10800 questions ==
+scan time: 1.26s
+  shuffle_duplicate: planted 100, found 100 (100.0%)
+  answer_conflict: planted 100, found 100 (100.0%)
+  exact_duplicate: planted 100, found 100 (100.0%)
+  numeric_variant: planted 100, found 100 (100.0%)
+  negation_flip: planted 100, found 100 (100.0%)
+  near_duplicate: planted 100, found 100 (100.0%)
+
+== scale 100000 base + planted = 108000 questions ==
+scan time: 20.71s
+  shuffle_duplicate: planted 1000, found 1000 (100.0%)
+  answer_conflict: planted 1000, found 1000 (100.0%)
+  exact_duplicate: planted 1000, found 1000 (100.0%)
+  numeric_variant: planted 1000, found 1000 (100.0%)
+  negation_flip: planted 1000, found 1000 (100.0%)
+  near_duplicate: planted 1000, found 1000 (100.0%)
+
+== brute-force comparison (1,000 base) ==
+  questions: 1080
+  brute_force_pairs_jaccard>=0.70: 60
+  engine_pairs_reported: 60
+  recall: 1.0
+  precision: 1.0
+  note: precision <1 only from image/numeric group pair expansion; near-duplicate similarities are exact Jaccard
+
+== short-stem guard (benchmarks/short_stem.py) ==
+50 synthetic CJK questions: 40 unrelated on boilerplate stems
+(content in options) + 5 planted true near-duplicate pairs.
+  guard off (v0.1 behaviour): false_positive_pairs=380, true_pairs_found=5/5
+  guard on  (v0.2 default):   false_positive_pairs=0,   true_pairs_found=5/5
+
+Note: timings on a shared-CPU VM vary run to run (108k observed
+19.6-33.7s across runs); v0.1 recorded 27.76s on the same machine.
+Planted-issue recall was 100% in every run.
