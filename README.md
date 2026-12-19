@@ -8,6 +8,10 @@ auto-deleted.
 
 Built for people who sell courses, certification banks, or corporate
 training: run it before you ship, in CI, or whenever you merge banks.
+
+**No GitHub, no install?** Use the free web version:
+**https://qbankguard-app.pages.dev/** — paste or upload a JSON/CSV bank
+and scan it entirely in your browser. Your bank never leaves your device.
 It also diffs two bank versions, so an edit that silently changes an
 answer key fails your pull request instead of your students.
 
@@ -116,7 +120,7 @@ qbankguard scan bank.json --format html --out report.html --fail-on critical
 external assets, no scripts) grouped by severity with evidence and
 duplicate clusters — safe to attach to a PR or archive with a release.
 A ready-to-copy GitHub Action that scans and diffs on every PR is in
-[`docs/github-action.md`](docs/github-action.md).
+[`docs/github-action.md`](https://github.com/lalawgwg99/qbankguard/blob/main/docs/github-action.md).
 
 ### Library use
 

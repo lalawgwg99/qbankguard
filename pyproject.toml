@@ -18,6 +18,11 @@ classifiers = [
     "Topic :: Education :: Testing",
 ]
 
+[project.urls]
+Homepage = "https://github.com/lalawgwg99/qbankguard"
+Repository = "https://github.com/lalawgwg99/qbankguard"
+Issues = "https://github.com/lalawgwg99/qbankguard/issues"
+
 [project.scripts]
 qbankguard = "qbankguard.cli:main"
 

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qbankguard — check your question bank for hidden errors</title>
+<meta name="description" content="Free in-browser audit for question banks: duplicates that survive option shuffling, answer keys that disagree, and look-alike questions that must not be deleted. Your bank never leaves your device.">
+<style>
+  :root{
+    --paper:#faf8f3; --ink:#1c1a16; --muted:#5c564c; --line:#ddd6c8;
+    --accent:#0d5c4d; --accent-ink:#ffffff;
+    --critical:#b3261e; --high:#b85c00; --medium:#8a6d00; --low:#4c5a66; --info:#0d5c4d;
+    --field:#ffffff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#161511; --ink:#f2eee4; --muted:#b3ab9c; --line:#38342b;
+      --accent:#3fae97; --accent-ink:#0c1714; --field:#1e1c17;
+      --critical:#ff8a80; --high:#ffb26b; --medium:#e3c766; --low:#a9bcc9; --info:#3fae97; }
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--paper); color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif; font-size:17px; line-height:1.55; }
+  .wrap{ padding:28px 16px 64px; }
+  @media (min-width:900px){
+    .wrap{ padding:48px 56px 80px; }
+    .cols{ display:grid; grid-template-columns:minmax(380px,5fr) 7fr; gap:64px; align-items:start; }
+    .input-col{ position:sticky; top:32px; }
+  }
+  .brand{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  h1{ font-size:clamp(30px,5.2vw,52px); line-height:1.12; margin:14px 0 16px; font-weight:700; max-width:16em; }
+  .lede{ font-size:19px; color:var(--muted); max-width:34em; margin:0 0 8px; }
+  .privacy{ font-size:17px; margin:20px 0 28px; max-width:34em; }
+  .privacy strong{ color:var(--accent); }
+  label{ display:block; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; }
+  textarea{ width:100%; min-height:220px; padding:14px; font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;
+    color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:2px; resize:vertical; }
+  textarea:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  .actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+  button,.file-btn{ font:600 16px Georgia,serif; min-height:48px; padding:12px 22px;
+    border-radius:2px; cursor:pointer; border:1px solid var(--ink); }
+  .primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .ghost{ background:transparent; color:var(--ink); }
+  button:focus-visible,.file-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .file-btn{ display:inline-flex; align-items:center; }
+  .hint{ font-size:14px; color:var(--muted); margin-top:12px; max-width:36em; }
+  .hint code{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  .error{ color:var(--critical); font-size:17px; margin-top:16px; }
+  .summary-num{ font-size:56px; font-weight:700; line-height:1; }
+  .summary-label{ color:var(--muted); font-size:16px; margin:6px 0 4px; }
+  .counts{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; color:var(--muted); margin-bottom:8px; }
+  h2{ font-size:26px; margin:40px 0 4px; }
+  .sev-head{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; letter-spacing:.12em;
+    text-transform:uppercase; margin:34px 0 0; }
+  .finding{ border-top:1px solid var(--line); padding:16px 0 18px; }
+  .finding .title{ font-size:20px; font-weight:700; }
+  .finding .ids{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; color:var(--muted); }
+  .finding p{ margin:6px 0; max-width:44em; }
+  .finding .evidence{ font-size:15px; color:var(--muted); }
+  .action{ font-weight:700; }
+  .sev-critical{ color:var(--critical); } .sev-high{ color:var(--high); }
+  .sev-medium{ color:var(--medium); } .sev-low{ color:var(--low); } .sev-info{ color:var(--info); }
+  .empty{ color:var(--muted); font-size:18px; max-width:32em; }
+  footer{ border-top:1px solid var(--line); margin-top:64px; padding-top:20px;
+    font-size:15px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px 28px; }
+  footer a{ color:var(--ink); }
+  .diff-note{ font-size:15px; color:var(--muted); max-width:44em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">qbankguard</div>
+  <h1>Your question bank has errors you can't see. Find them before your students do.</h1>
+  <p class="lede">Duplicates that survive option shuffling. Answer keys that disagree with themselves.
+  Look-alike questions that must <em>not</em> be deleted. One scan lists them all, with evidence.</p>
+  <p class="privacy"><strong>Private by design:</strong> the scan runs entirely in your browser.
+  Your question bank is never uploaded, stored, or tracked.</p>
+
+  <div class="cols">
+    <section class="input-col" aria-label="Question bank input">
+      <label for="bank">Paste your question bank (JSON or CSV)</label>
+      <textarea id="bank" spellcheck="false" placeholder='[{"id":"1","stem":"What is 2+2?","options":["Three","Four"],"answer":"B"}]'></textarea>
+      <div class="actions">
+        <button class="primary" id="scan">Scan my bank</button>
+        <label class="file-btn ghost" for="file" style="margin:0;text-transform:none;letter-spacing:0;font-family:Georgia,serif;font-size:16px;color:var(--ink)">Upload a file</label>
+        <input type="file" id="file" accept=".json,.csv,.txt" hidden>
+        <button class="ghost" id="demo">Try the example</button>
+      </div>
+      <p class="hint">JSON: a list of <code>{id, stem, options, answer}</code> — answer can be a letter
+      (<code>"B"</code>), an index, or the correct option text.
+      CSV: a header row with <code>stem, option_a, option_b, …, answer</code>.
+      Nothing is auto-deleted; you decide what to merge, review, or keep.</p>
+      <p class="error" id="error" role="alert" hidden></p>
+    </section>
+
+    <section aria-label="Scan report" aria-live="polite">
+      <div id="results">
+        <p class="empty">No scan yet. Paste a bank, upload a file, or press
+        “Try the example” — a 13-question bank with 6 planted problems,
+        including an answer key that contradicts itself.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Free and open source (MIT).</span>
+    <a href="https://github.com/lalawgwg99/qbankguard">Command-line version &amp; source on GitHub</a>
+    <a href="mailto:mumu9988@muse.ai">Contact</a>
+  </footer>
+  <p class="diff-note">Web vs command line: this page covers duplicates, shuffle copies, answer
+  conflicts, numeric variants, negation flips, image-hash duplicates and near duplicates.
+  The CLI adds Moodle/Anki import, version diffing, duplicate clusters and HTML/JSON reports,
+  and scans 100,000+ questions.</p>
+</div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  var DEMO = {"questions":[
+    {"answer":"B","id":"q1","options":["Volt","Ohm","Ampere","Watt"],"stem":"Which unit measures electrical resistance?"},
+    {"answer":"A","id":"q2","options":["Ohm","Watt","Volt","Ampere"],"stem":"Which unit measures electrical resistance?"},
+    {"answer":"C","id":"q3","options":["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],"stem":"Which gas do plants absorb from the air for photosynthesis?"},
+    {"answer":"A","id":"q4","options":["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],"stem":"Which gas do plants absorb from the air for photosynthesis?"},
+    {"answer":"A","id":"q5","options":["11","1.1","1100","0.09"],"stem":"A circuit operates at 110 volts with a 10 ohm resistor. What is the current in amperes?"},
+    {"answer":"A","id":"q6","options":["22","2.2","2200","0.045"],"stem":"A circuit operates at 220 volts with a 10 ohm resistor. What is the current in amperes?"},
+    {"answer":"A","id":"q7","options":["It boils at 100C at sea level","It is made of helium","It cannot freeze","It has no mass"],"stem":"Which of the following statements about water is correct?"},
+    {"answer":"B","id":"q8","options":["It boils at 100C at sea level","It is made of helium","It cannot freeze","It has no mass"],"stem":"Which of the following statements about water is incorrect?"},
+    {"answer":"B","id":"q9","options":["London","Paris","Berlin","Madrid"],"stem":"What is the capital city of France in Europe?"},
+    {"answer":"B","id":"q10","options":["London","Paris","Berlin","Madrid"],"stem":"What is the capital city of France in Europe?"},
+    {"answer":"A","id":"q11","image_hash":"sha256:demo-diagram-001","options":["Valve A","Valve B","Valve C","Valve D"],"stem":"In the diagram, which valve controls the inlet flow?"},
+    {"answer":"A","id":"q12","image_hash":"sha256:demo-diagram-001","options":["Gauge","Pump","Tank","Pipe"],"stem":"Looking at the figure, which component is the pressure gauge?"},
+    {"answer":"B","id":"q13","options":["Five","Six","Seven","Eight"],"stem":"How many sides does a hexagon have in total?"}
+  ]};
+
+  var TITLES = {
+    answer_conflict: "Answer conflict — same question, different correct answer",
+    negation_flip: "Correct/incorrect flip — look-alikes, opposite logic",
+    near_duplicate: "Near duplicate",
+    exact_duplicate: "Exact duplicate",
+    shuffle_duplicate: "Duplicate with shuffled options",
+    image_duplicate: "Same figure used twice",
+    numeric_variant: "Numeric variant — keep both"
+  };
+  var ACTIONS = {
+    merge: "Suggested action: merge into one question.",
+    review: "Suggested action: a human should review this before changing anything.",
+    keep: "Suggested action: keep both — these are legitimate variants."
+  };
+  var SEV_LABEL = { critical: "Critical — fix first", high: "High risk",
+    medium: "Medium", low: "Low", info: "For information" };
+
+  var bankEl = document.getElementById("bank");
+  var errorEl = document.getElementById("error");
+  var resultsEl = document.getElementById("results");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function evidenceText(f) {
+    var e = f.evidence || {}, parts = [];
+    if (e.answer_contents) parts.push("Correct answers found: " +
+      e.answer_contents.map(function (a) { return "“" + esc(a) + "”"; }).join(" vs "));
+    if (e.answer_content) parts.push("Correct answer in both: “" + esc(e.answer_content) + "”");
+    if (e.answer_letters) parts.push("Answer letters: " + e.answer_letters.map(esc).join(", "));
+    if (e.numbers) parts.push("Numbers: " + Object.keys(e.numbers).map(function (id) {
+      var n = e.numbers[id];
+      return esc(id) + " = " + esc([].concat(n.stem || [], n.options || []).join(", "));
+    }).join(" · "));
+    if (e.negation_markers) parts.push("Flip words: " + Object.keys(e.negation_markers).map(function (id) {
+      return esc(id) + (e.negation_markers[id].length ? " has “" + esc(e.negation_markers[id][0]) + "”" : " has none");
+    }).join(" · "));
+    if (e.image_hash) parts.push("Figure hash: " + esc(e.image_hash));
+    if (f.similarity < 1) parts.push("Similarity: " + Math.round(f.similarity * 100) + "%");
+    return parts.join("<br>");
+  }
+
+  function render(report) {
+    var counts = {};
+    report.findings.forEach(function (f) { counts[f.type] = (counts[f.type] || 0) + 1; });
+    var html = '<div class="summary-num">' + report.findings.length + "</div>" +
+      '<p class="summary-label">problem' + (report.findings.length === 1 ? "" : "s") +
+      " found in " + report.total_questions + " questions. Nothing was deleted.</p>" +
+      '<p class="counts">' + Object.keys(counts).map(function (t) {
+        return esc(t) + " × " + counts[t];
+      }).join(" &nbsp;·&nbsp; ") + "</p>";
+    if (!report.findings.length)
+      html += '<p class="empty">Clean scan — no duplicates, conflicts, or flips found.</p>';
+    var lastSev = null;
+    report.findings.forEach(function (f) {
+      if (f.severity !== lastSev) {
+        lastSev = f.severity;
+        html += '<p class="sev-head sev-' + f.severity + '">' + SEV_LABEL[f.severity] + "</p>";
+      }
+      var ev = evidenceText(f);
+      html += '<article class="finding">' +
+        '<div class="title">' + esc(TITLES[f.type] || f.type) + "</div>" +
+        '<div class="ids">Questions: ' + f.question_ids.map(esc).join(", ") + "</div>" +
+        "<p>" + esc(f.evidence.diff) + ".</p>" +
+        (ev ? '<p class="evidence">' + ev + "</p>" : "") +
+        '<p class="action">' + ACTIONS[f.recommendation] + "</p></article>";
+    });
+    resultsEl.innerHTML = html;
+  }
+
+  function run() {
+    errorEl.hidden = true;
+    try {
+      var questions = window.QBankGuard.parseBank(bankEl.value);
+      render(window.QBankGuard.scanQuestions(questions));
+    } catch (err) {
+      errorEl.textContent = "Could not scan that: " + err.message;
+      errorEl.hidden = false;
+    }
+  }
+
+  document.getElementById("scan").addEventListener("click", run);
+  document.getElementById("demo").addEventListener("click", function () {
+    bankEl.value = JSON.stringify(DEMO, null, 2);
+    run();
+  });
+  if (new URLSearchParams(location.search).has("demo")) {
+    bankEl.value = JSON.stringify(DEMO, null, 2);
+    run();
+  }
+  document.getElementById("file").addEventListener("change", function (ev) {
+    var file = ev.target.files[0];
+    if (!file) return;
+    file.text().then(function (text) { bankEl.value = text; run(); });
+  });
+})();
+</script>
+</body>
+</html>
